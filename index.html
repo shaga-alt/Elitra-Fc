@@ -1444,4 +1444,397 @@ function moveBall(dt){
  else if(a&&a.mesh.position.distanceTo(ball.position)<1.1&&ballVelocity.length()<8)owner=a;
 }
 
-/* PART 4 CONTINUES WITH SUBSTITUTIONS, INPUTS, MATCH TIMING AND THE MAIN ANIMATION LOOP */
+/* PART 4 CONTINUES WITH SUBSTITUTIONS, INPUTS, MATCH TIMING AND THE MAIN ANIMATION LOOP *//* SUBSTITUTION PICKER */
+function openSubs(){
+ let used=homeTeam.bench.filter(x=>!x.used);
+ let html=`<p>Substitutions used: ${subCount}/5. Select a starting player to replace and a bench player to bring on.</p>
+ <label class="fieldLabel">PLAYER LEAVING</label>
+ <select id="outPlayer">${homePlayers.filter(p=>!p.subbed).map(p=>`<option value="${p.number}">#${p.number} · ${p.name} · ${p.role}</option>`).join('')}</select>
+ <label class="fieldLabel">SUBSTITUTE ENTERING</label>
+ <select id="inPlayer">${used.map(p=>`<option value="${p.number}">#${p.number} · ${p.name} · ${p.rating} OVR</option>`).join('')}</select>
+ <button id="confirmSub">CONFIRM SUBSTITUTION</button>
+ <p class="muted">A substitution is permanent for this match.</p>`;
+
+ detail('SUBSTITUTIONS',html);
+ $('detailBack').textContent='BACK TO PAUSE';
+ $('detailBack').onclick=()=>{
+  $('detailBack').textContent='BACK TO CAREER';
+  $('detailBack').onclick=showHub;
+  show('pausePanel');
+ };
+
+ $('confirmSub').onclick=()=>{
+  if(subCount>=5)return alert('Maximum five substitutions reached.');
+
+  let out=homePlayers.find(p=>p.number===Number($('outPlayer').value));
+  let sub=homeTeam.bench.find(p=>p.number===Number($('inPlayer').value));
+
+  if(!out||!sub||sub.used)return alert('Choose valid players.');
+
+  // Do not allow an outfield substitute to replace the goalkeeper.
+  if(out.keeper!==(sub.position==='GK')){
+   return alert('Choose a goalkeeper for the goalkeeper position, or an outfield player for an outfield position.');
+  }
+
+  let pos=out.mesh.position.clone();
+  let idx=homePlayers.indexOf(out);
+  scene.remove(out.mesh);
+  out.subbed=true;
+
+  let replacement={
+   mesh:makePlayer(home.colour,pos.x,pos.z,sub.position==='GK'),
+   number:sub.number,name:sub.name,position:sub.position,
+   role:out.role,rating:sub.rating,stamina:100,
+   pace:5.8+(sub.rating-75)*.045,
+   keeper:out.keeper,subbed:false,goals:0,
+   baseX:out.baseX,baseZ:out.baseZ,homeSide:true
+  };
+
+  homePlayers[idx]=replacement;
+  sub.used=true;
+  subCount++;
+
+  if(active===out)active=replacement;
+  if(owner===out)owner=replacement;
+
+  addEvent('Substitution: '+sub.name+' on');
+  saveAll();
+  alert('Substitution completed.');
+  openSubs();
+ };
+}
+
+$('subBtn').onclick=openSubs;
+
+$('pause').onclick=()=>{
+ if(playing&&!finished){
+  playing=false;
+  paused=true;
+  show('pausePanel');
+ }
+};
+
+$('resume').onclick=()=>{
+ hidePanels();
+ paused=false;
+ playing=true;
+};
+
+$('endMatch').onclick=finishGame;
+
+$('matchStatsBtn').onclick=()=>{
+ $('statsContent').innerHTML=statsHTML();
+ show('statsPanel');
+};
+
+$('statsBack').onclick=()=>show('pausePanel');
+
+$('shoot').onclick=shoot;
+$('pass').onclick=()=>pass(false);
+$('through').onclick=()=>pass(true);
+$('tackle').onclick=tackle;
+
+$('switch').onclick=()=>{
+ let p=closest(homePlayers,ball.position);
+ if(p)active=p;
+ updateHUD();
+};
+
+$('sprint').onpointerdown=()=>sprint=true;
+['pointerup','pointercancel','pointerleave'].forEach(e=>
+ $('sprint').addEventListener(e,()=>sprint=false)
+);
+
+$('cameraBtn').onclick=()=>{
+ cameraMode=(cameraMode+1)%3;
+ say('CAMERA: '+['FOLLOW','BROADCAST','WIDE'][cameraMode]);
+};
+
+function statsHTML(){
+ return `
+ <div class="statrow"><span>Shots</span><b>${stats.shots} · ${Math.floor(stats.shots*.7)} estimated opposition</b></div>
+ <div class="statrow"><span>On target</span><b>${stats.onTarget}</b></div>
+ <div class="statrow"><span>Passes</span><b>${stats.passes}</b></div>
+ <div class="statrow"><span>Tackles</span><b>${stats.tackles}</b></div>
+ <div class="statrow"><span>Fouls</span><b>${stats.fouls}</b></div>
+ <div class="statrow"><span>Corners</span><b>${stats.corners}</b></div>
+ <h3>MATCH EVENTS</h3>
+ ${events.map(e=>`<div class="event">${e}</div>`).join('')}`;
+}
+
+function finishGame(){
+ if(finished)return;
+ finished=true;
+ playing=false;
+ paused=true;
+
+ $('finalScore').textContent=homeScore+' - '+awayScore;
+ $('finalTeams').textContent=home.name+' vs '+away.name;
+ $('finalResult').textContent=
+  homeScore>awayScore?home.name+' WIN':
+  homeScore<awayScore?away.name+' WIN':'DRAW';
+
+ $('finalStats').innerHTML=statsHTML();
+ $('matchEnd').style.display='grid';
+ $('controls').style.display='none';
+ $('help').style.display='none';
+ $('hud').style.display='none';
+}
+
+function recordCareerMatch(){
+ if(careerMode==='manager'&&manager){
+  let f=manager.fixtures.find(x=>
+   !x.played&&
+   ((x.home===home.id&&x.away===away.id)||
+    (x.home===away.id&&x.away===home.id))
+  );
+
+  if(f){
+   f.played=true;
+   f.hg=home.id===f.home?homeScore:awayScore;
+   f.ag=home.id===f.home?awayScore:homeScore;
+   manager.played++;
+
+   if(f.hg>f.ag)manager.wins++;
+   else if(f.hg===f.ag)manager.draws++;
+   else manager.losses++;
+
+   let total=manager.fixtures.filter(
+    x=>x.home===manager.clubId||x.away===manager.clubId
+   ).length;
+
+   if(manager.played===total&&manager.wins>=4){
+    manager.trophies++;
+    alert('Congratulations! Your club won the league.');
+   }
+  }
+ }
+
+ if(careerMode==='player'&&playerCareer){
+  let p=playerCareer;
+  p.appearances++;
+
+  let r=clamp(
+   Math.round(6.3+Math.random()*2.3+(homeScore>awayScore?.5:0)),
+   1,10
+  );
+
+  p.lastRating=r;
+  p.experience+=Math.round(r*10);
+
+  if(homeScore>0&&p.position!=='GK'&&Math.random()<.45)p.goals++;
+
+  p.rating=clamp(
+   Math.round(Object.values(p.attributes).reduce((a,b)=>a+b,0)/6),
+   1,99
+  );
+
+  if(p.appearances===1&&!p.achievements.includes('First-team debut')){
+   p.achievements.push('First-team debut');
+  }
+  if(p.goals>=5&&!p.achievements.includes('Five goals')){
+   p.achievements.push('Five goals');
+  }
+  if(p.appearances>=10&&!p.achievements.includes('10 appearances')){
+   p.achievements.push('10 appearances');
+  }
+  if(p.contract>1&&p.appearances%10===0)p.contract--;
+ }
+
+ saveAll();
+}
+
+$('finishMatch').onclick=()=>{
+ $('matchEnd').style.display='none';
+ if(careerMode==='manager'||careerMode==='player'){
+  recordCareerMatch();
+  showHub();
+ }else{
+  show('menu');
+ }
+};
+
+$('secondHalf').onclick=()=>{
+ $('halfTime').style.display='none';
+ half=false;
+ playing=true;
+ paused=false;
+ seconds=45*6;
+ minute=45;
+ ball.position.set(0,.4,0);
+ ballVelocity.set(0,0,0);
+ owner=active;
+ say('SECOND HALF');
+};
+
+addEventListener('keydown',e=>{
+ keys[e.key.toLowerCase()]=true;
+
+ if(e.code==='Space'){
+  e.preventDefault();
+  shoot();
+ }
+ if(e.key.toLowerCase()==='e')pass(false);
+ if(e.key.toLowerCase()==='r')pass(true);
+ if(e.key.toLowerCase()==='f')tackle();
+
+ if(e.key.toLowerCase()==='q'){
+  let p=closest(homePlayers,ball.position);
+  if(p)active=p;
+ }
+ if(e.key.toLowerCase()==='shift')sprint=true;
+
+ if(e.key==='Escape'&&playing){
+  playing=false;
+  paused=true;
+  show('pausePanel');
+ }
+});
+
+addEventListener('keyup',e=>{
+ keys[e.key.toLowerCase()]=false;
+ if(e.key.toLowerCase()==='shift')sprint=false;
+});
+
+/* MOBILE JOYSTICK */
+const area=$('stickArea');
+const stick=$('stick');
+let joy=false;
+
+function joyMove(e){
+ let r=area.getBoundingClientRect();
+ let dx=e.clientX-r.left-r.width/2;
+ let dy=e.clientY-r.top-r.height/2;
+ let max=r.width*.34;
+ let len=Math.hypot(dx,dy);
+
+ if(len>max){
+  dx=dx/len*max;
+  dy=dy/len*max;
+ }
+
+ movement.x=dx/max;
+ movement.y=dy/max;
+ stick.style.left=(r.width/2-26+dx)+'px';
+ stick.style.top=(r.height/2-26+dy)+'px';
+}
+
+function joyReset(){
+ joy=false;
+ movement={x:0,y:0};
+ stick.style.left=(area.clientWidth/2-26)+'px';
+ stick.style.top=(area.clientHeight/2-26)+'px';
+}
+
+area.addEventListener('pointerdown',e=>{
+ joy=true;
+ area.setPointerCapture(e.pointerId);
+ joyMove(e);
+});
+area.addEventListener('pointermove',e=>{
+ if(joy)joyMove(e);
+});
+area.addEventListener('pointerup',joyReset);
+area.addEventListener('pointercancel',joyReset);
+
+/* MAIN GAME LOOP */
+let last=performance.now();
+
+function animate(now){
+ requestAnimationFrame(animate);
+
+ let dt=Math.min((now-last)/1000,.04);
+ last=now;
+
+ // Celebrations continue animating even while match play is temporarily paused.
+ updateGoalCelebration(dt);
+
+ if(playing&&!paused&&!finished&&celebrationTimer<=0){
+  seconds+=dt;
+  minute=seconds/6;
+
+  if(minute>=45&&!half){
+   minute=45;
+   half=true;
+   playing=false;
+   paused=true;
+
+   $('halfScore').textContent=homeScore+' - '+awayScore;
+   $('halfTeams').textContent=home.name+' vs '+away.name;
+   $('halfTime').style.display='grid';
+
+  }else if(minute>=90){
+   minute=90;
+   finishGame();
+  }
+
+  $('clock').textContent=
+   String(Math.floor(minute)).padStart(2,'0')+
+   ':00 · '+(minute<45?'FIRST HALF':'SECOND HALF');
+
+  if(playing){
+   moveUser(dt);
+   moveAI(homePlayers,true,dt);
+   moveAI(awayPlayers,false,dt);
+   updateKeepers(dt);
+   moveBall(dt);
+
+   for(const p of [...homePlayers,...awayPlayers]){
+    const limbs=p.mesh.userData.limbs;
+
+    if(limbs){
+     limbs.phase+=dt*(limbs.moving?13:3);
+     const swing=limbs.moving?Math.sin(limbs.phase)*.55:0;
+
+     limbs.legs[0].rotation.x=swing;
+     limbs.legs[1].rotation.x=-swing;
+     limbs.arms[0].rotation.x=-swing*.7;
+     limbs.arms[1].rotation.x=swing*.7;
+    }
+   }
+
+   updateHUD();
+
+   if(cameraMode===2){
+    camera.position.lerp(new THREE.Vector3(0,48,68),dt*2);
+    camera.lookAt(0,0,0);
+
+   }else if(cameraMode===1){
+    camera.position.lerp(new THREE.Vector3(0,35,48),dt*2);
+    camera.lookAt(0,0,0);
+
+   }else if(active){
+    camera.position.lerp(
+     new THREE.Vector3(
+      active.mesh.position.x,
+      16,
+      active.mesh.position.z+22
+     ),dt*2
+    );
+    camera.lookAt(
+     active.mesh.position.x,
+     0,
+     active.mesh.position.z
+    );
+   }
+  }
+ }
+
+ renderer.render(scene,camera);
+}
+
+requestAnimationFrame(animate);
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+
+loadAll();
+$('continueBtn').style.opacity=(manager||playerCareer)?'1':'.5';
+show('menu');
+
+</script>
+</body>
+</html>
