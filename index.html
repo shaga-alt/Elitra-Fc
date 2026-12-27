@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07110d">
+<title>ELITRA Football — Phase 14</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07110d;color:#fff;font-family:Arial,sans-serif;overflow:hidden}
+button,input,select{font:inherit}
+button{background:#00c878;color:#06150d;border:0;border-radius:8px;padding:11px;font-weight:900;cursor:pointer}
+button.alt{background:#263b30;color:#fff}
+button:disabled{opacity:.4}
+#game{position:fixed;inset:0}
+#topbar{position:fixed;z-index:3;top:0;left:0;width:100%;padding:12px 16px;display:flex;justify-content:space-between;pointer-events:none;background:linear-gradient(#06110df0,transparent)}
+.logo{font-size:20px;font-weight:900;letter-spacing:2px}
+.logo span{color:#00d88a}
+#scoreboard{position:fixed;z-index:4;top:55px;left:50%;transform:translateX(-50%);min-width:220px;text-align:center;background:#07150fee;border:1px solid #ffffff22;border-radius:10px;padding:8px}
+#teams{font-size:10px;color:#b9c8be}
+#score{font-size:27px;font-weight:900;margin:3px}
+#clock{font-size:11px;color:#d9b45b}
+.topBtn{position:fixed;top:12px;z-index:6;background:#0c2118e8;border:1px solid #ffffff44;color:white;padding:9px;font-size:10px}
+#pause{right:10px}
+#cameraBtn{right:80px}
+#status{position:fixed;top:125px;left:50%;transform:translateX(-50%);z-index:4;background:#07110ddd;padding:8px 14px;border-radius:20px;font-size:10px;max-width:90%;text-align:center}
+#hud{position:fixed;z-index:4;bottom:135px;left:12px;background:#07150edb;padding:9px;border-radius:8px;font-size:10px;min-width:145px}
+#hud b{color:#00d88a}
+#controls{position:fixed;z-index:5;bottom:10px;left:0;width:100%;display:none;align-items:end;justify-content:space-between;padding:0 12px;pointer-events:none}
+#stickArea{height:110px;width:110px;border-radius:50%;background:#ffffff17;border:2px solid #ffffff55;position:relative;touch-action:none;pointer-events:auto}
+#stick{position:absolute;width:52px;height:52px;left:27px;top:27px;border-radius:50%;background:#00c878dd;border:2px solid white;pointer-events:none}
+.buttons{display:grid;grid-template-columns:repeat(3,48px);gap:5px;pointer-events:auto}
+.buttons button{height:45px;border-radius:50%;background:#10291de8;color:white;border:1px solid #ffffff66;font-size:8px;padding:2px}
+#help{position:fixed;bottom:120px;left:0;width:100%;text-align:center;color:#ffffffa9;font-size:9px;z-index:4}
+.panel{position:fixed;inset:0;z-index:10;background:#06110df5;display:none;place-items:center;padding:12px;overflow-y:auto}
+.card{width:min(760px,100%);padding:18px;border-radius:16px;background:#102018;border:1px solid #ffffff25;text-align:center;margin:auto}
+.card h1{font-size:29px;letter-spacing:2px;margin:5px}
+.card h1 span{color:#00d88a}
+.card p{font-size:12px;color:#adbbb1;line-height:1.5}
+.card button{width:100%;margin-top:7px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fieldLabel{font-size:10px;color:#d9b45b;letter-spacing:1px;display:block;text-align:left;margin:10px 0 4px}
+select,input{width:100%;padding:10px;background:#1a3023;color:white;border:1px solid #ffffff33;border-radius:7px;margin-top:5px}
+.muted{color:#9ba99e;font-size:10px}
+.statrow,.fixture{display:flex;justify-content:space-between;gap:10px;padding:9px;border-bottom:1px solid #ffffff18;font-size:11px;text-align:left}
+.tableWrap{overflow:auto;max-height:38vh;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:10px;white-space:nowrap}
+th,td{padding:8px;border-bottom:1px solid #ffffff18;text-align:center}
+th{color:#d9b45b}
+.scroll{max-height:42vh;overflow:auto}
+.pill{display:inline-block;background:#203a2a;border-radius:20px;padding:5px 9px;margin:3px;font-size:10px}
+.lineup{display:grid;grid-template-columns:1fr 1fr;gap:7px;text-align:left}
+.playerrow{padding:8px;background:#1b3023;border-radius:7px;font-size:10px}
+.playerrow button{width:auto;padding:6px 9px;margin:0 0 0 4px;font-size:9px}
+.event{padding:7px;text-align:left;border-bottom:1px solid #ffffff17;font-size:10px}
+#matchEnd,#halfTime{position:fixed;inset:0;z-index:15;background:#06110df5;display:none;place-items:center;padding:14px}
+#matchEnd .card,#halfTime .card{max-width:440px}
+@media(min-width:800px){
+ #controls{padding:0 7%}
+ .buttons{grid-template-columns:repeat(3,60px)}
+ .buttons button{height:55px}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="topbar">
+ <div class="logo">ELITRA<span>.</span></div>
+ <div style="font-size:10px;color:#d9b45b">BEYOND THE GAME</div>
+</div>
+<div id="scoreboard">
+ <div id="teams">ELITRA CITY · ROYAL WOLVES</div>
+ <div id="score">0 - 0</div>
+ <div id="clock">00:00 · FIRST HALF</div>
+</div>
+<div id="status">WELCOME TO ELITRA</div>
+<button class="topBtn" id="cameraBtn">CAMERA</button>
+<button class="topBtn" id="pause">Ⅱ PAUSE</button>
+<div id="hud">
+ <b id="playerName">PLAYER</b><br>
+ STAMINA <span id="stamina">100%</span><br>
+ TACTIC <span id="tacticLabel">BALANCED</span>
+</div>
+<div id="help">MOVE: JOYSTICK / WASD · SHOOT: SPACE · PASS: E · TACKLE: F</div>
+<div id="controls">
+ <div id="stickArea"><div id="stick"></div></div>
+ <div class="buttons">
+  <button id="pass">PASS<br>E</button>
+  <button id="shoot">SHOOT<br>SPACE</button>
+  <button id="tackle">TACKLE<br>F</button>
+  <button id="sprint">SPRINT<br>SHIFT</button>
+  <button id="switch">SWITCH<br>Q</button>
+  <button id="through">THROUGH<br>R</button>
+ </div>
+</div>
+
+<div id="menu" class="panel"><div class="card">
+ <div style="font-size:10px;color:#d9b45b;letter-spacing:3px">ELITRA FOOTBALL · PHASE 14</div>
+ <h1>BEYOND <span>THE GAME</span></h1>
+ <p>Build your football legacy.</p>
+ <button id="managerBtn">MANAGER CAREER</button>
+ <button id="playerCareerBtn" class="alt">PLAYER CAREER</button>
+ <button id="quickBtn" class="alt">QUICK MATCH</button>
+ <button id="continueBtn" class="alt">CONTINUE SAVED CAREER</button>
+ <button id="resetBtn" class="alt">RESET CAREER SAVES</button>
+ <p class="muted">Career data is stored in this browser.</p>
+</div></div>
+
+<div id="managerSetup" class="panel"><div class="card">
+ <h2>MANAGER CAREER</h2>
+ <label class="fieldLabel">MANAGER NAME</label>
+ <input id="managerName" maxlength="22" placeholder="Your manager name">
+ <label class="fieldLabel">CHOOSE CLUB</label>
+ <select id="managerClub"></select>
+ <button id="startManager">START MANAGER CAREER</button>
+ <button class="alt backMenu">BACK</button>
+</div></div>
+
+<div id="playerSetup" class="panel"><div class="card">
+ <h2>CREATE YOUR FOOTBALLER</h2>
+ <label class="fieldLabel">PLAYER NAME</label>
+ <input id="newPlayerName" maxlength="22" placeholder="Your footballer name">
+ <label class="fieldLabel">POSITION</label>
+ <select id="newPlayerPosition">
+  <option>ST</option><option>LW</option><option>RW</option><option>CAM</option>
+  <option>CM</option><option>CDM</option><option>CB</option><option>LB</option>
+  <option>RB</option><option>GK</option>
+ </select>
+ <label class="fieldLabel">STARTING CLUB</label>
+ <select id="playerClub"></select>
+ <button id="createPlayer">CREATE PLAYER CAREER</button>
+ <button class="alt backMenu">BACK</button>
+</div></div>
+
+<div id="hubPanel" class="panel"><div class="card">
+ <div id="careerType" style="font-size:10px;color:#d9b45b">CAREER</div>
+ <h2 id="hubTitle">CAREER HUB</h2>
+ <p id="hubInfo"></p>
+ <div class="grid">
+  <button id="playCareerMatch">PLAY NEXT MATCH</button>
+  <button id="developmentBtn" class="alt">PLAYER DEVELOPMENT</button>
+  <button id="transferBtn" class="alt">TRANSFERS</button>
+  <button id="squadBtn" class="alt">SQUAD / CLUB</button>
+  <button id="recordsBtn" class="alt">CAREER RECORDS</button>
+  <button id="tacticsHubBtn" class="alt">TACTICS</button>
+ </div>
+ <button id="saveBtn" class="alt">SAVE CAREER</button>
+ <button id="hubMenu" class="alt">MAIN MENU</button>
+ <div id="hubContent"></div>
+</div></div>
+
+<div id="detailPanel" class="panel"><div class="card">
+ <h2 id="detailTitle">CAREER</h2>
+ <div id="detailContent"></div>
+ <button id="detailBack" class="alt">BACK TO CAREER</button>
+</div></div>
+
+<div id="pausePanel" class="panel"><div class="card">
+ <h2>MATCH PAUSED</h2>
+ <button id="resume">RESUME MATCH</button>
+ <button id="subBtn" class="alt">SUBSTITUTIONS</button>
+ <button id="tacticsBtn" class="alt">MATCH TACTICS</button>
+ <button id="matchStatsBtn" class="alt">MATCH STATISTICS</button>
+ <button id="endMatch" class="alt">END MATCH</button>
+</div></div>
+
+<div id="statsPanel" class="panel"><div class="card">
+ <h2>MATCH STATISTICS & EVENTS</h2>
+ <div id="statsContent"></div>
+ <button id="statsBack" class="alt">BACK</button>
+</div></div>
+
+<div id="halfTime"><div class="card">
+ <h2 style="color:#d9b45b">HALF-TIME</h2>
+ <h1 id="halfScore">0 - 0</h1>
+ <p id="halfTeams"></p>
+ <button id="secondHalf">START SECOND HALF</button>
+</div></div>
+
+<div id="matchEnd"><div class="card">
+ <h2 style="color:#d9b45b">FULL TIME</h2>
+ <h1 id="finalScore">0 - 0</h1>
+ <p id="finalTeams"></p>
+ <h2 id="finalResult"></h2>
+ <div id="finalStats"></div>
+ <button id="finishMatch">CONTINUE</button>
+</div></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const $=id=>document.getElementById(id);
+const clubs=[
+ {id:'elitra',name:'REAL MADRID',colour:0xffffff,rating:90},
+ {id:'wolves',name:'MANCHESTER CITY',colour:0x6caddf,rating:89},
+ {id:'metro',name:'FC BARCELONA',colour:0x17408b,rating:88},
+ {id:'highland',name:'LIVERPOOL',colour:0xc8102e,rating:87},
+ {id:'coastal',name:'BAYERN MUNICH',colour:0xdc052d,rating:88},
+ {id:'northbridge',name:'PARIS SAINT-GERMAIN',colour:0x174078,rating:86}
+];
+
+// Sample real-player database. Ratings are ELITRA estimates, not official EA ratings.
+const playerSquads={
+ elitra:{
+  starters:[
+   ['Thibaut Courtois','GK',90],['Dani Carvajal','RB',84],
+   ['Antonio Rudiger','CB',87],['Eder Militao','CB',85],
+   ['Ferland Mendy','LB',83],['Federico Valverde','CM',88],
+   ['Aurelien Tchouameni','CDM',85],['Jude Bellingham','CAM',91],
+   ['Rodrygo','RW',86],['Kylian Mbappe','ST',93],
+   ['Vinicius Junior','LW',92]
+  ],
+  bench:[
+   ['Andriy Lunin','GK',80],['Lucas Vazquez','RB',79],
+   ['David Alaba','CB',84],['Fran Garcia','LB',78],
+   ['Eduardo Camavinga','CM',86],['Arda Guler','CAM',82],
+   ['Brahim Diaz','RW',82]
+  ]
+ },
+ wolves:{
+  starters:[
+   ['Ederson','GK',88],['Kyle Walker','RB',84],
+   ['Ruben Dias','CB',89],['Josko Gvardiol','CB',87],
+   ['Nathan Ake','LB',84],['Rodri','CDM',91],
+   ['Mateo Kovacic','CM',83],['Phil Foden','CAM',89],
+   ['Bernardo Silva','RW',88],['Erling Haaland','ST',92],
+   ['Jeremy Doku','LW',84]
+  ],
+  bench:[
+   ['Stefan Ortega','GK',80],['Rico Lewis','RB',80],
+   ['John Stones','CB',85],['Manuel Akanji','CB',83],
+   ['Ilkay Gundogan','CM',85],['Savinho','RW',82],
+   ['Jack Grealish','LW',83]
+  ]
+ },
+ metro:{
+  starters:[
+   ['Marc-Andre ter Stegen','GK',88],['Jules Kounde','RB',86],
+   ['Ronald Araujo','CB',87],['Pau Cubarsi','CB',82],
+   ['Alejandro Balde','LB',83],['Pedri','CM',89],
+   ['Frenkie de Jong','CDM',87],['Dani Olmo','CAM',86],
+   ['Raphinha','RW',87],['Robert Lewandowski','ST',89],
+   ['Lamine Yamal','LW',90]
+  ],
+  bench:[
+   ['Inaki Pena','GK',76],['Eric Garcia','CB',79],
+   ['Andreas Christensen','CB',82],['Fermin Lopez','CM',82],
+   ['Gavi','CM',85],['Ferran Torres','RW',82],
+   ['Pau Victor','ST',77]
+  ]
+ },
+ highland:{
+  starters:[
+   ['Alisson Becker','GK',89],['Trent Alexander-Arnold','RB',88],
+   ['Virgil van Dijk','CB',90],['Ibrahima Konate','CB',86],
+   ['Andrew Robertson','LB',85],['Alexis Mac Allister','CM',87],
+   ['Ryan Gravenberch','CDM',85],['Dominik Szoboszlai','CAM',86],
+   ['Mohamed Salah','RW',91],['Diogo Jota','ST',85],
+   ['Luis Diaz','LW',86]
+  ],
+  bench:[
+   ['Caoimhin Kelleher','GK',79],['Joe Gomez','RB',81],
+   ['Jarell Quansah','CB',78],['Wataru Endo','CDM',80],
+   ['Curtis Jones','CM',82],['Harvey Elliott','CAM',80],
+   ['Cody Gakpo','LW',85]
+  ]
+ },
+ coastal:{
+  starters:[
+   ['Manuel Neuer','GK',89],['Konrad Laimer','RB',82],
+   ['Dayot Upamecano','CB',85],['Kim Min-jae','CB',84],
+   ['Alphonso Davies','LB',88],['Joshua Kimmich','CDM',88],
+   ['Leon Goretzka','CM',84],['Jamal Musiala','CAM',90],
+   ['Michael Olise','RW',87],['Harry Kane','ST',92],
+   ['Kingsley Coman','LW',84]
+  ],
+  bench:[
+   ['Sven Ulreich','GK',76],['Josip Stanisic','RB',81],
+   ['Eric Dier','CB',80],['Raphael Guerreiro','LB',82],
+   ['Aleksandar Pavlovic','CM',82],['Serge Gnabry','RW',83],
+   ['Mathys Tel','ST',78]
+  ]
+ },
+ northbridge:{
+  starters:[
+   ['Gianluigi Donnarumma','GK',88],['Achraf Hakimi','RB',88],
+   ['Marquinhos','CB',87],['Willian Pacho','CB',83],
+   ['Nuno Mendes','LB',86],['Vitinha','CM',88],
+   ['Joao Neves','CDM',86],['Fabian Ruiz','CAM',85],
+   ['Ousmane Dembele','RW',87],['Goncalo Ramos','ST',83],
+   ['Bradley Barcola','LW',86]
+  ],
+  bench:[
+   ['Matvei Safonov','GK',79],['Warren Zaire-Emery','CM',84],
+   ['Lucas Beraldo','CB',80],['Lucas Hernandez','LB',83],
+   ['Lee Kang-in','CAM',83],['Marco Asensio','RW',82],
+   ['Randal Kolo Muani','ST',82]
+  ]
+ }
+};
+
+const SAVE_MANAGER='elitraManagerPhase9';
+const SAVE_PLAYER='elitraPlayerPhase9';
+let manager=null,playerCareer=null,careerMode='quick';
+let home=clubs[0],away=clubs[1];
+let playing=false,paused=false,finished=false,half=false;
+let minute=0,seconds=0,homeScore=0,awayScore=0;
+let cameraMode=0,tactic='BALANCED',formation='4-3-3',subCount=0;
+let homeTeam,awayTeam,homePlayers=[],awayPlayers=[];
+let active=null,owner=null;
+let ballVelocity=new THREE.Vector3();
+let movement={x:0,y:0},sprint=false,events=[],stats={},selectedBench=null;
+const keys={};
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const getClub=id=>clubs.find(c=>c.id===id)||clubs[0];
+
+function say(t){$('status').textContent=t}
+function show(id){
+ document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
+ $(id).style.display='grid';
+}
+function hidePanels(){
+ document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
+}
+function readSave(k){
+ try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}
+}
+function loadAll(){
+ manager=readSave(SAVE_MANAGER);
+ playerCareer=readSave(SAVE_PLAYER);
+}
+function saveAll(){
+ if(manager)localStorage.setItem(SAVE_MANAGER,JSON.stringify(manager));
+ if(playerCareer)localStorage.setItem(SAVE_PLAYER,JSON.stringify(playerCareer));
+}
+
+const clubHTML=clubs.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+$('managerClub').innerHTML=clubHTML;
+$('playerClub').innerHTML=clubHTML;
+
+function makeFixtures(){
+ let a=[];
+ for(let i=0;i<clubs.length;i++){
+  for(let j=i+1;j<clubs.length;j++){
+   a.push({home:clubs[i].id,away:clubs[j].id,played:false,hg:0,ag:0});
+  }
+ }
+ return a;
+}
+
+function startManagerCareer(){
+ manager={
+  name:$('managerName').value.trim()||'Manager',
+  clubId:$('managerClub').value,season:1,fixtures:makeFixtures(),
+  played:0,wins:0,draws:0,losses:0,trophies:0,history:[],
+  tactic:'BALANCED',formation:'4-3-3',
+  lineup:Array.from({length:11},(_,i)=>i)
+ };
+ careerMode='manager';
+ formation=manager.formation;
+ tactic=manager.tactic;
+ saveAll();
+ showHub();
+}
+
+function startPlayerCareer(){
+ let name=$('newPlayerName').value.trim()||'Player';
+ playerCareer={
+  name,position:$('newPlayerPosition').value,clubId:$('playerClub').value,
+  age:18,contract:3,appearances:0,goals:0,assists:0,trophies:0,
+  rating:65,experience:0,
+  attributes:{PAC:65,SHO:65,PAS:65,DRI:65,DEF:65,PHY:65},
+  achievements:[],lastRating:0
+ };
+ careerMode='player';
+ saveAll();
+ showHub();
+}
+
+function showHub(){
+ hidePanels();
+ if(careerMode==='manager'&&manager){
+  let c=getClub(manager.clubId);
+  $('careerType').textContent='MANAGER CAREER · SEASON '+manager.season;
+  $('hubTitle').textContent=manager.name+' · '+c.name;
+  $('hubInfo').textContent=`Played ${manager.played} · W ${manager.wins} · D ${manager.draws} · L ${manager.losses} · Trophies ${manager.trophies}`;
+  $('developmentBtn').style.display='none';
+  $('transferBtn').style.display='none';
+ }else if(careerMode==='player'&&playerCareer){
+  let p=playerCareer;
+  $('careerType').textContent='PLAYER CAREER';
+  $('hubTitle').textContent=p.name+' · '+p.position;
+  $('hubInfo').textContent=`${getClub(p.clubId).name} · Overall ${p.rating} · Contract ${p.contract} seasons`;
+  $('developmentBtn').style.display='block';
+  $('transferBtn').style.display='block';
+ }else return show('menu');
+ $('hubContent').innerHTML='';
+ show('hubPanel');
+}
+
+function detail(title,html){
+ $('detailTitle').textContent=title;
+ $('detailContent').innerHTML=html;
+ show('detailPanel');
+}
+
+function nextManagerFixture(){
+ return manager?.fixtures.find(f=>!f.played&&(f.home===manager.clubId||f.away===manager.clubId));
+}
+
+function playCareer(){
+ if(careerMode==='manager'){
+  let f=nextManagerFixture();
+  if(!f){
+   manager.history.push({season:manager.season,wins:manager.wins,trophies:manager.trophies});
+   manager.season++;
+   manager.fixtures=makeFixtures();
+   manager.played=manager.wins=manager.draws=manager.losses=0;
+   saveAll();showHub();
+   alert('Season complete. New season started.');
+   return;
+  }
+  home=getClub(f.home);away=getClub(f.away);
+ }else if(careerMode==='player'){
+  home=getClub(playerCareer.clubId);
+  away=clubs.find(c=>c.id!==home.id)||clubs[1];
+ }
+ startMatch();
+}
+
+$('managerBtn').onclick=()=>$('managerSetup').style.display='grid';
+$('playerCareerBtn').onclick=()=>$('playerSetup').style.display='grid';
+$('startManager').onclick=startManagerCareer;
+$('createPlayer').onclick=startPlayerCareer;
+document.querySelectorAll('.backMenu').forEach(b=>b.onclick=()=>show('menu'));
+
+$('quickBtn').onclick=()=>{
+ careerMode='quick';home=clubs[0];away=clubs[1];startMatch();
+};
+$('continueBtn').onclick=()=>{
+ loadAll();
+ if(manager){
+  careerMode='manager';
+  formation=manager.formation||'4-3-3';
+  tactic=manager.tactic||'BALANCED';
+  showHub();
+ }else if(playerCareer){
+  careerMode='player';showHub();
+ }else alert('No saved career found.');
+};
+$('resetBtn').onclick=()=>{
+ if(confirm('Delete both saved careers?')){
+  localStorage.removeItem(SAVE_MANAGER);
+  localStorage.removeItem(SAVE_PLAYER);
+  manager=playerCareer=null;
+  alert('Career saves cleared.');
+ }
+};
+$('hubMenu').onclick=()=>show('menu');
+$('playCareerMatch').onclick=playCareer;
+$('saveBtn').onclick=()=>{saveAll();alert('Career saved on this device.')};
+$('detailBack').onclick=showHub;
+
+$('developmentBtn').onclick=()=>{
+ let p=playerCareer;
+ let html=`<p>Experience: ${p.experience} · Overall: ${p.rating}</p>`;
+ for(let [k,v] of Object.entries(p.attributes)){
+  html+=`<div class="statrow"><span>${k}</span><b>${v}</b></div>`;
+ }
+ html+='<p class="muted">Spend 25 experience points to improve one attribute.</p><select id="trainAttribute">'+
+ Object.keys(p.attributes).map(k=>`<option>${k}</option>`).join('')+
+ '</select><button id="trainBtn">UPGRADE ATTRIBUTE</button>';
+ detail('PLAYER DEVELOPMENT',html);
+ $('trainBtn').onclick=()=>{
+  let k=$('trainAttribute').value;
+  if(p.experience<25)return alert('You need 25 experience points.');
+  if(p.attributes[k]>=99)return alert('Attribute is at maximum.');
+  p.experience-=25;p.attributes[k]++;
+  p.rating=Math.round(Object.values(p.attributes).reduce((a,b)=>a+b,0)/6);
+  saveAll();$('developmentBtn').click();
+ };
+};
+
+$('transferBtn').onclick=()=>{
+ let p=playerCareer;
+ detail('TRANSFER CENTRE',`<p>Current club: ${getClub(p.clubId).name}</p>
+ <select id="transferClub">${clubs.filter(c=>c.id!==p.clubId).map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select>
+ <button id="acceptTransfer">ACCEPT TRANSFER</button>`);
+ $('acceptTransfer').onclick=()=>{
+  p.clubId=$('transferClub').value;p.contract=3;saveAll();
+  alert('Transfer completed: '+getClub(p.clubId).name);
+  showHub();
+ };
+};
+
+$('squadBtn').onclick=()=>openSquad();
+$('recordsBtn').onclick=()=>{
+ if(careerMode==='player'){
+  let p=playerCareer;
+  detail('PLAYER CAREER RECORDS',`
+   <div class="statrow"><span>Appearances</span><b>${p.appearances}</b></div>
+   <div class="statrow"><span>Goals</span><b>${p.goals}</b></div>
+   <div class="statrow"><span>Assists</span><b>${p.assists}</b></div>
+   <div class="statrow"><span>Last rating</span><b>${p.lastRating||'—'}</b></div>
+   <div class="statrow"><span>Trophies</span><b>${p.trophies}</b></div>
+   <h3>ACHIEVEMENTS</h3>
+   ${p.achievements.map(x=>`<div class="fixture">🏅 ${x}</div>`).join('')||'No achievements yet.'}`);
+ }else{
+  detail('MANAGER RECORDS',`
+   <div class="statrow"><span>Season</span><b>${manager.season}</b></div>
+   <div class="statrow"><span>Played</span><b>${manager.played}</b></div>
+   <div class="statrow"><span>Wins</span><b>${manager.wins}</b></div>
+   <div class="statrow"><span>Draws</span><b>${manager.draws}</b></div>
+   <div class="statrow"><span>Losses</span><b>${manager.losses}</b></div>
+   <div class="statrow"><span>Trophies</span><b>${manager.trophies}</b></div>`);
+ }
+};
+
+function openSquad(){
+ if(careerMode==='player'){
+  detail('PLAYER PROFILE',`
+   <div class="statrow"><span>Name</span><b>${playerCareer.name}</b></div>
+   <div class="statrow"><span>Position</span><b>${playerCareer.position}</b></div>
+   <div class="statrow"><span>Club</span><b>${getClub(playerCareer.clubId).name}</b></div>
+   <div class="statrow"><span>Contract</span><b>${playerCareer.contract} seasons</b></div>
+   <div class="statrow"><span>Overall</span><b>${playerCareer.rating}</b></div>`);
+  return;
+ }
+ let html=`<p>${getClub(manager.clubId).name} · Formation ${manager.formation||'4-3-3'}</p>
+ <label class="fieldLabel">FORMATION</label>
+ <select id="formationPick"><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>4-2-3-1</option></select>
+ <p class="muted">Real-player sample squads are included. Ratings are estimates; formations keep each role in its assigned area.</p>
+ <button id="saveFormation">SAVE FORMATION</button><h3>STARTING XI</h3><div class="scroll">`;
+ html+=Array.from({length:11},(_,i)=>{
+  let p=playerSquads[manager.clubId].starters[i];
+  return `<div class="playerrow">${i+1}. ${p[1]} · ${p[0]} <span class="pill">${p[2]} OVR</span></div>`;
+ }).join('');
+ html+='</div>';
+ detail('CLUB MANAGEMENT',html);
+ $('formationPick').value=manager.formation||'4-3-3';
+ $('saveFormation').onclick=()=>{
+  manager.formation=$('formationPick').value;
+  formation=manager.formation;saveAll();
+  alert('Formation saved.');showHub();
+ };
+}
+
+function tacticsDetail(inMatch=false){
+ let html=`<p>Choose how your team approaches the match.</p>
+ <label class="fieldLabel">TACTIC</label>
+ <select id="tacticPick"><option>DEFENSIVE</option><option>BALANCED</option><option>ATTACKING</option><option>PRESSING</option><option>COUNTER</option></select>
+ <label class="fieldLabel">FORMATION</label>
+ <select id="formationTactic"><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>4-2-3-1</option></select>
+ <button id="applyTactics">APPLY TACTICS</button>`;
+ detail('TACTICAL BOARD',html);
+ $('tacticPick').value=tactic;
+ $('formationTactic').value=formation;
+ $('applyTactics').onclick=()=>{
+  tactic=$('tacticPick').value;
+  formation=$('formationTactic').value;
+  if(manager){manager.tactic=tactic;manager.formation=formation;saveAll()}
+  $('tacticLabel').textContent=tactic;
+  if(inMatch)show('pausePanel');else showHub();
+  say('TACTIC: '+tactic);
+ };
+}
+$('tacticsHubBtn').onclick=()=>tacticsDetail(false);
+$('tacticsBtn').onclick=()=>tacticsDetail(true);
+
+/* PART 2 CONTINUES WITH THE 3D STADIUM AND MATCH ENGINE */
