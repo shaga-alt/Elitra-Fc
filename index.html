@@ -1,0 +1,932 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07110d">
+<title>ELITRA Football — Phase 8</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07110d;color:#fff;font-family:Arial,sans-serif;overflow:hidden}
+button,select,input{font:inherit}
+button{border:0;border-radius:8px;padding:11px;background:#00c878;color:#06150d;font-weight:900;cursor:pointer}
+button.alt{background:#263b30;color:#fff}
+button:disabled{opacity:.4}
+#game{position:fixed;inset:0}
+#topbar{position:fixed;z-index:3;top:0;left:0;width:100%;padding:13px 17px;display:flex;justify-content:space-between;pointer-events:none;background:linear-gradient(#06110df0,transparent)}
+.logo{font-size:20px;font-weight:900;letter-spacing:2px}.logo span{color:#00d88a}
+#scoreboard{position:fixed;z-index:4;top:58px;left:50%;transform:translateX(-50%);min-width:235px;text-align:center;background:#07150fee;border:1px solid #ffffff22;border-radius:10px;padding:8px 15px}
+#teams{font-size:10px;color:#b9c8be;letter-spacing:1px}
+#score{font-size:27px;font-weight:900;letter-spacing:4px;margin:3px}
+#clock{font-size:11px;color:#d9b45b}
+#status{position:fixed;top:132px;left:50%;transform:translateX(-50%);z-index:4;background:#07110ddd;padding:8px 14px;border-radius:20px;font-size:10px;white-space:nowrap}
+.topBtn{position:fixed;top:13px;z-index:6;background:#0c2118e8;border:1px solid #ffffff44;color:white;border-radius:7px;padding:9px 10px;font-size:10px}
+#pause{right:10px}#cameraBtn{right:80px}
+#hud{position:fixed;z-index:4;bottom:143px;left:12px;background:#07150edb;padding:9px 12px;border-radius:8px;font-size:10px;min-width:145px}
+#hud b{color:#00d88a}
+#controls{position:fixed;z-index:5;bottom:12px;left:0;width:100%;display:none;align-items:end;justify-content:space-between;padding:0 12px;pointer-events:none}
+#stickArea{height:112px;width:112px;border-radius:50%;background:#ffffff17;border:2px solid #ffffff55;position:relative;touch-action:none;pointer-events:auto}
+#stick{position:absolute;width:53px;height:53px;left:28px;top:28px;border-radius:50%;background:#00c878dd;border:2px solid #ffffffaa;pointer-events:none}
+.buttons{display:grid;grid-template-columns:repeat(3,49px);gap:5px;pointer-events:auto}
+.buttons button{height:46px;border-radius:50%;background:#10291de8;color:white;border:1px solid #ffffff66;font-size:8px;padding:2px;margin:0}
+#help{position:fixed;bottom:130px;left:0;width:100%;text-align:center;color:#ffffffa9;font-size:9px;z-index:4;pointer-events:none}
+.panel{position:fixed;inset:0;z-index:10;background:#06110df5;display:none;place-items:center;padding:12px;overflow-y:auto}
+#menu{display:grid}
+.card{width:min(680px,100%);padding:20px;border-radius:16px;background:#102018;border:1px solid #ffffff25;text-align:center;margin:auto}
+.card h1{font-size:31px;letter-spacing:3px;margin:0}.card h1 span{color:#00d88a}
+.card h2{margin:0 0 8px}
+.card p{font-size:12px;color:#adbbb1;line-height:1.55}
+.card button{width:100%;margin-top:7px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fieldLabel{font-size:10px;color:#d9b45b;letter-spacing:1px;display:block;text-align:left;margin:11px 0 4px}
+select,input{width:100%;padding:11px;background:#1a3023;color:white;border:1px solid #ffffff33;border-radius:7px;margin-top:5px}
+.tableWrap{overflow:auto;max-height:42vh;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:10px;white-space:nowrap}
+th,td{padding:8px 6px;border-bottom:1px solid #ffffff18;text-align:center}
+th{color:#d9b45b;background:#0a1710;position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}
+.me{background:#16442d}
+.fixture{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px;border-bottom:1px solid #ffffff16;font-size:10px;text-align:left}
+.fixture button{margin:0;padding:8px;font-size:9px;width:auto}
+.muted{color:#9ba99e;font-size:10px}
+#matchEnd,#halfTime{position:fixed;inset:0;z-index:15;background:#06110df5;display:none;place-items:center;padding:14px}
+#matchEnd .card,#halfTime .card{max-width:430px}
+.statrow{display:flex;justify-content:space-between;gap:12px;padding:7px;border-bottom:1px solid #ffffff18;font-size:11px}
+#eventFeed{position:fixed;z-index:4;right:10px;top:145px;width:145px;text-align:right;font-size:9px;color:#f5e3a7;pointer-events:none}
+#eventFeed div{margin-bottom:5px;background:#07150dbb;padding:5px;border-radius:5px}
+@media(min-width:800px){#controls{padding:0 7%}.buttons{grid-template-columns:repeat(3,60px)}.buttons button{height:55px;font-size:9px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="topbar"><div class="logo">ELITRA<span>.</span></div><div style="font-size:10px;color:#d9b45b;letter-spacing:2px">BEYOND THE GAME</div></div>
+<div id="scoreboard">
+ <div id="teams">ELITRA CITY · ROYAL WOLVES</div>
+ <div id="score">0 - 0</div>
+ <div id="clock">00:00 · FIRST HALF</div>
+</div>
+<div id="status">WELCOME TO ELITRA</div>
+<div id="eventFeed"></div>
+<button class="topBtn" id="cameraBtn">CAMERA</button>
+<button class="topBtn" id="pause">Ⅱ PAUSE</button>
+<div id="hud"><b id="playerName">PLAYER 7</b><br>STAMINA <span id="stamina">100%</span><br>TACTIC <span id="tacticLabel">BALANCED</span></div>
+<div id="help">MOVE: JOYSTICK / WASD · SHOOT: SPACE · PASS: E · TACKLE: F</div>
+<div id="controls">
+ <div id="stickArea"><div id="stick"></div></div>
+ <div class="buttons">
+  <button id="pass">PASS<br>E</button><button id="shoot">SHOOT<br>SPACE</button><button id="tackle">TACKLE<br>F</button>
+  <button id="sprint">SPRINT<br>SHIFT</button><button id="switch">SWITCH<br>Q</button><button id="through">THROUGH<br>R</button>
+ </div>
+</div>
+
+<div id="menu" class="panel">
+ <div class="card">
+  <div style="font-size:10px;color:#d9b45b;letter-spacing:3px">ELITRA FOOTBALL · PHASE 8</div>
+  <h1>BEYOND <span>THE GAME</span></h1>
+  <p>Build your club's history. Win the league. Lift the trophy.</p>
+  <button id="careerBtn">CAREER MODE</button>
+  <button id="leagueBtn" class="alt">ELITRA PREMIER</button>
+  <button id="cupBtn" class="alt">ELITRA CUP</button>
+  <button id="quickBtn" class="alt">QUICK MATCH</button>
+  <button id="continueBtn" class="alt">CONTINUE CAREER</button>
+  <button id="resetBtn" class="alt">NEW CAREER / RESET SAVE</button>
+  <p class="muted">Your career is saved in this browser.</p>
+ </div>
+</div>
+
+<div id="careerPanel" class="panel">
+ <div class="card">
+  <h2>START YOUR CAREER</h2>
+  <p>Choose your club and begin your journey.</p>
+  <label class="fieldLabel">YOUR CLUB</label>
+  <select id="careerClub"></select>
+  <label class="fieldLabel">MANAGER NAME</label>
+  <input id="managerName" maxlength="22" placeholder="Enter manager name">
+  <button id="startCareer">START CAREER</button>
+  <button class="alt backMenu">BACK</button>
+ </div>
+</div>
+
+<div id="hubPanel" class="panel">
+ <div class="card">
+  <div style="font-size:10px;color:#d9b45b;letter-spacing:2px" id="careerHeading">ELITRA PREMIER</div>
+  <h2 id="hubTitle">CAREER HUB</h2>
+  <p id="hubInfo"></p>
+  <div class="grid">
+   <button id="fixturesBtn">FIXTURES</button>
+   <button id="tableBtn" class="alt">LEAGUE TABLE</button>
+   <button id="cupViewBtn" class="alt">CUP BRACKET</button>
+   <button id="nextBtn">NEXT MATCH</button>
+   <button id="tacticsBtn" class="alt">TACTICS</button>
+   <button id="statsBtn" class="alt">CLUB RECORDS</button>
+  </div>
+  <button id="saveCareer" class="alt">SAVE CAREER</button>
+  <button id="hubBack" class="alt">MAIN MENU</button>
+  <div id="hubContent"></div>
+ </div>
+</div>
+
+<div id="pausePanel" class="panel">
+ <div class="card">
+  <h2>MATCH PAUSED</h2>
+  <p>Manage your team or return to the match.</p>
+  <button id="resume">RESUME MATCH</button>
+  <button id="subBtn" class="alt">SUBSTITUTIONS</button>
+  <button id="tacticMatchBtn" class="alt">CHANGE TACTICS</button>
+  <button id="matchStatsBtn" class="alt">MATCH STATISTICS</button>
+  <button id="endMatch" class="alt">END MATCH</button>
+ </div>
+</div>
+
+<div id="subPanel" class="panel">
+ <div class="card">
+  <h2>SUBSTITUTIONS</h2>
+  <p id="subInfo">Select a player to replace.</p>
+  <label class="fieldLabel">PLAYER TO REPLACE</label>
+  <select id="outgoingSelect"></select>
+  <label class="fieldLabel">SUBSTITUTE</label>
+  <select id="incomingSelect"></select>
+  <button id="makeSub">CONFIRM SUBSTITUTION</button>
+  <button id="subBack" class="alt">BACK TO MATCH</button>
+ </div>
+</div>
+
+<div id="tacticPanel" class="panel">
+ <div class="card">
+  <h2>TEAM TACTICS</h2>
+  <p>Choose how your team approaches the match.</p>
+  <button data-tactic="defensive" class="alt tacticChoice">DEFENSIVE</button>
+  <button data-tactic="balanced" class="alt tacticChoice">BALANCED</button>
+  <button data-tactic="attacking" class="alt tacticChoice">ATTACKING</button>
+  <button id="tacticBack" class="alt">BACK</button>
+ </div>
+</div>
+
+<div id="statsPanel" class="panel">
+ <div class="card">
+  <h2>MATCH STATISTICS</h2>
+  <div id="statsContent"></div>
+  <button id="statsBack" class="alt">BACK</button>
+ </div>
+</div>
+
+<div id="halfTime">
+ <div class="card">
+  <div style="color:#d9b45b;letter-spacing:3px;font-size:11px">HALF-TIME</div>
+  <h1 id="halfScore">0 - 0</h1>
+  <p id="halfTeams"></p>
+  <div id="halfStats"></div>
+  <button id="secondHalf">START SECOND HALF</button>
+ </div>
+</div>
+
+<div id="matchEnd">
+ <div class="card">
+  <div style="color:#d9b45b;letter-spacing:2px;font-size:11px">FULL TIME</div>
+  <h1 id="finalScore">0 - 0</h1>
+  <p id="finalTeams"></p>
+  <h2 id="finalResult"></h2>
+  <div id="finalStats"></div>
+  <button id="finishMatch">CONTINUE</button>
+ </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+
+const $=id=>document.getElementById(id);
+const clubs=[
+ {id:"elitra",name:"ELITRA CITY",short:"EC",colour:0x087cdb,rating:84},
+ {id:"wolves",name:"ROYAL WOLVES",short:"RW",colour:0xd93242,rating:82},
+ {id:"metro",name:"METRO UNITED",short:"MU",colour:0xf0b323,rating:80},
+ {id:"highland",name:"HIGHLAND FC",short:"HF",colour:0x713bc4,rating:79},
+ {id:"coastal",name:"COASTAL STARS",short:"CS",colour:0x00a982,rating:81},
+ {id:"northbridge",name:"NORTHBRIDGE FC",short:"NF",colour:0xe8e8e8,rating:77}
+];
+const SAVE_KEY="elitraFootballPhase8";
+let career=null,competition="quick",fixtureIndex=-1,isCareerMatch=false;
+let matchHome=clubs[0],matchAway=clubs[1];
+let playing=false,paused=false,finished=false,halfTime=false;
+let gameMinute=0,realMatchSeconds=0,scoreH=0,scoreA=0;
+let cameraMode="follow",tactic="balanced";
+let substitutions=0,active=null,owner=null,ballVelocity=new THREE.Vector3();
+let homePlayers=[],awayPlayers=[],homeKeeper=null,awayKeeper=null;
+let movement={x:0,y:0},sprint=false;
+let stats={home:{shots:0,onTarget:0,passes:0,completed:0,tackles:0,saves:0,possession:0},away:{shots:0,onTarget:0,passes:0,completed:0,tackles:0,saves:0,possession:0}};
+let eventTimer=0,lastPossession="home",shotCooldown=0,foulCooldown=0;
+const keys={};
+
+function status(s){$("status").textContent=s}
+function event(s){
+ const el=document.createElement("div");el.textContent=s;
+ $("eventFeed").prepend(el);
+ while($("eventFeed").children.length>4)$("eventFeed").lastChild.remove();
+}
+function show(id){
+ document.querySelectorAll(".panel").forEach(p=>p.style.display="none");
+ $(id).style.display="grid";
+}
+function hidePanels(){document.querySelectorAll(".panel").forEach(p=>p.style.display="none")}
+function club(id){return clubs.find(c=>c.id===id)||clubs[0]}
+function save(){if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career))}
+function load(){
+ try{
+  const c=JSON.parse(localStorage.getItem(SAVE_KEY));
+  if(c&&c.clubId&&Array.isArray(c.fixtures))return c;
+ }catch(e){}
+ return null;
+}
+$("careerClub").innerHTML=clubs.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
+
+function makeFixtures(){
+ const pairs=[];
+ for(let i=0;i<clubs.length;i++){
+  for(let j=i+1;j<clubs.length;j++){
+   pairs.push({home:clubs[i].id,away:clubs[j].id,played:false,hg:null,ag:null});
+  }
+ }
+ return pairs;
+}
+function createCareer(id,manager){
+ career={
+  version:8,manager:manager||"Manager",clubId:id,season:1,
+  trophies:0,leagueTitles:0,cupTitles:0,
+  fixtures:makeFixtures(),cup:null,history:[]
+ };
+ save();
+}
+function tableRows(){
+ const data={};
+ clubs.forEach(c=>data[c.id]={club:c,pl:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
+ career.fixtures.forEach(f=>{
+  if(!f.played)return;
+  const h=data[f.home],a=data[f.away];
+  h.pl++;a.pl++;h.gf+=f.hg;h.ga+=f.ag;a.gf+=f.ag;a.ga+=f.hg;
+  if(f.hg>f.ag){h.w++;h.pts+=3;a.l++}
+  else if(f.hg<f.ag){a.w++;a.pts+=3;h.l++}
+  else{h.d++;a.d++;h.pts++;a.pts++}
+ });
+ return Object.values(data).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
+}
+function nextFixture(){
+ return career.fixtures.findIndex(f=>!f.played&&(f.home===career.clubId||f.away===career.clubId));
+}
+function refreshHub(){
+ const played=career.fixtures.filter(f=>f.played).length;
+ const row=tableRows().find(r=>r.club.id===career.clubId);
+ $("hubTitle").textContent=career.manager.toUpperCase()+" · "+club(career.clubId).name;
+ $("hubInfo").textContent=`Season ${career.season} · ${played}/${career.fixtures.length} league matches · ${row.pts} points · ${career.trophies} trophies`;
+ $("careerHeading").textContent="ELITRA PREMIER · SEASON "+career.season;
+}
+function showHub(){refreshHub();show("hubPanel");showFixtures()}
+function showFixtures(){
+ $("hubContent").innerHTML="<h3>SEASON FIXTURES</h3>"+career.fixtures.map((f,i)=>{
+  const mine=f.home===career.clubId||f.away===career.clubId;
+  return `<div class="fixture"><span>${club(f.home).name} vs ${club(f.away).name}<br><small class="muted">${f.played?"FULL TIME":"UPCOMING"}</small></span><b>${f.played?f.hg+" - "+f.ag:"—"}</b>${mine&&!f.played?`<button onclick="window.playFixture(${i})">PLAY</button>`:""}</div>`;
+ }).join("");
+}
+function showTable(){
+ const rows=tableRows();
+ $("hubContent").innerHTML=`<h3>ELITRA PREMIER TABLE</h3><div class="tableWrap"><table><thead><tr><th>CLUB</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>PTS</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.club.id===career.clubId?"me":""}"><td>${i+1}. ${r.club.name}</td><td>${r.pl}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf}</td><td>${r.ga}</td><td>${r.gf-r.ga}</td><td><b>${r.pts}</b></td></tr>`).join("")}</tbody></table></div>`;
+}
+function showRecords(){
+ const row=tableRows().find(r=>r.club.id===career.clubId);
+ $("hubContent").innerHTML=`<h3>CLUB RECORDS</h3>
+ <div class="statrow"><span>League titles</span><b>${career.leagueTitles}</b></div>
+ <div class="statrow"><span>Cup titles</span><b>${career.cupTitles}</b></div>
+ <div class="statrow"><span>Total trophies</span><b>${career.trophies}</b></div>
+ <div class="statrow"><span>League appearances</span><b>${row.pl}</b></div>
+ <div class="statrow"><span>Wins / Draws / Losses</span><b>${row.w} / ${row.d} / ${row.l}</b></div>
+ <div class="statrow"><span>Goals scored</span><b>${row.gf}</b></div>
+ <div class="statrow"><span>Goals conceded</span><b>${row.ga}</b></div>
+ <h3>SEASON HISTORY</h3>${career.history.map(h=>`<div class="fixture">Season ${h.season}<span>${club(h.champion).name} champions · Position ${h.position}</span></div>`).join("")||"<p class='muted'>No completed seasons yet.</p>"}`;
+}
+
+$("careerBtn").onclick=()=>show("careerPanel");
+$("startCareer").onclick=()=>{
+ createCareer($("careerClub").value,$("managerName").value.trim()||"Manager");
+ competition="league";showHub();
+};
+$("continueBtn").onclick=()=>{
+ career=load();if(!career){alert("No saved career found. Start a new career first.");return}
+ showHub();
+};
+$("resetBtn").onclick=()=>{
+ if(!confirm("Replace your saved career with a new one?"))return;
+ localStorage.removeItem(SAVE_KEY);career=null;show("careerPanel");
+};
+$("leagueBtn").onclick=()=>{
+ career=load();if(!career){alert("Start a career first.");show("careerPanel");return}
+ showHub();
+};
+$("cupBtn").onclick=()=>{
+ career=load();if(!career){alert("Start a career first.");show("careerPanel");return}
+ if(!career.cup)createCup();showHub();showCup();
+};
+$("quickBtn").onclick=()=>{
+ competition="quick";isCareerMatch=false;
+ matchHome=clubs[0];matchAway=clubs[1];startMatch();
+};
+$("fixturesBtn").onclick=showFixtures;
+$("tableBtn").onclick=showTable;
+$("statsBtn").onclick=showRecords;
+$("saveCareer").onclick=()=>{save();alert("Career saved on this device.")};
+$("hubBack").onclick=()=>show("menu");
+$("nextBtn").onclick=()=>{
+ const i=nextFixture();if(i<0){finishSeason();return}
+ window.playFixture(i);
+};
+window.playFixture=i=>{
+ const f=career?.fixtures[i];if(!f||f.played)return;
+ fixtureIndex=i;competition="league";isCareerMatch=true;
+ matchHome=club(f.home);matchAway=club(f.away);startMatch();
+};
+
+/* CUP */
+function createCup(){
+ const entrants=clubs.map(c=>c.id);
+ for(let i=entrants.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[entrants[i],entrants[j]]=[entrants[j],entrants[i]]}
+ career.cup={round:1,entrants,champion:null,results:[]};save();
+}
+function showCup(){
+ const cup=career.cup;
+ if(!cup){$("hubContent").innerHTML="<p>No tournament created.</p>";return}
+ const roundNames=["QUARTER-FINALS","SEMI-FINALS","FINAL"];
+ let html=`<h3>ELITRA CUP · ${roundNames[cup.round-1]||"CHAMPIONS"}</h3>`;
+ if(cup.champion){html+=`<h2>🏆 ${club(cup.champion).name}</h2><p>ELITRA CUP CHAMPIONS</p>`}
+ else{
+  for(let i=0;i<cup.entrants.length;i+=2){
+   const a=cup.entrants[i],b=cup.entrants[i+1];
+   if(!a||!b)continue;
+   const mine=a===career.clubId||b===career.clubId;
+   html+=`<div class="fixture"><span>${club(a).name} vs ${club(b).name}</span>${mine?`<button onclick="window.playCup(${i/2})">PLAY</button>`:"<span class='muted'>Upcoming</span>"}</div>`;
+  }
+ }
+ $("hubContent").innerHTML=html;
+}
+$("cupViewBtn").onclick=showCup;
+window.playCup=i=>{
+ const cup=career?.cup;if(!cup||cup.champion)return;
+ const a=cup.entrants[i*2],b=cup.entrants[i*2+1];
+ if(!a||!b||![a,b].includes(career.clubId))return;
+ fixtureIndex=i;competition="cup";isCareerMatch=true;
+ matchHome=club(a);matchAway=club(b);startMatch();
+};
+function advanceCup(winner){
+ const cup=career.cup;cup.results.push(winner);
+ const next=[];
+ for(let i=0;i<cup.entrants.length;i+=2){
+  const a=cup.entrants[i],b=cup.entrants[i+1];if(!a||!b)continue;
+  let w;
+  if(a===matchHome.id&&b===matchAway.id)w=winner;
+  else if(b===matchHome.id&&a===matchAway.id)w=winner;
+  else w=Math.random()<.5?a:b;
+  next.push(w);
+ }
+ cup.entrants=next;cup.round++;
+ if(next.length===1){
+  cup.champion=next[0];
+  if(next[0]===career.clubId){career.trophies++;career.cupTitles++}
+ }
+ save();showCup();
+}
+function finishSeason(){
+ const rows=tableRows(),champ=rows[0];
+ const position=rows.findIndex(r=>r.club.id===career.clubId)+1;
+ career.history.push({season:career.season,champion:champ.club.id,position});
+ if(champ.club.id===career.clubId){career.trophies++;career.leagueTitles++}
+ alert(`Season ${career.season} completed. Champions: ${champ.club.name}.`);
+ career.season++;career.fixtures=makeFixtures();career.cup=null;save();showHub();
+}
+
+/* THREE.JS STADIUM */
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91a9ad);
+scene.fog=new THREE.Fog(0x91a9ad,80,155);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,250);
+camera.position.set(0,22,31);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+renderer.shadowMap.enabled=true;
+$("game").appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe7f5ff,0x263a28,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-15,30,15);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+function material(c){return new THREE.MeshStandardMaterial({color:c,roughness:.82})}
+function block(w,h,d,m,x,y,z){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+ o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;
+}
+const white=material(0xffffff),grass=material(0x176b37),grass2=material(0x125b2e);
+block(120,.5,105,material(0x26342e),0,-.55,0);
+block(58,.15,88,grass,0,-.18,0);
+for(let i=0;i<8;i++)block(7.25,.025,88,i%2?grass2:grass,-25.375+i*7.25,-.07,0);
+function fieldLine(w,d,x,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),white);o.position.set(x,.035,z);scene.add(o)}
+fieldLine(58,.1,0,-44);fieldLine(58,.1,0,44);
+fieldLine(.1,88,-29,0);fieldLine(.1,88,29,0);fieldLine(58,.1,0,0);
+const centre=new THREE.Mesh(new THREE.TorusGeometry(9,.07,8,70),white);
+centre.rotation.x=Math.PI/2;centre.position.y=.08;scene.add(centre);
+const stands=material(0x263a31);
+block(75,8,8,stands,0,3.5,-53);block(75,8,8,stands,0,3.5,53);
+block(8,8,88,stands,-39,3.5,0);block(8,8,88,stands,39,3.5,0);
+function makeGoal(z){
+ const m=material(0xffffff);
+ block(.18,4,.18,m,-5,2,z);block(.18,4,.18,m,5,2,z);
+ block(10,.18,.18,m,0,4,z);
+}
+makeGoal(-44);makeGoal(44);
+const skin=material(0xb97950),pants=material(0x17202a),keeperMat=material(0xf2c94c);
+function makePlayer(colour,x,z,keeper=false){
+ const group=new THREE.Group(),shirt=material(colour);
+ const torso=new THREE.Mesh(new THREE.CylinderGeometry(.38,.45,1.05,10),keeper?keeperMat:shirt);
+ torso.position.y=1.35;group.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),skin);
+ head.position.y=2.08;group.add(head);
+ const legs=[];
+ for(const s of [-1,1]){
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.7,.23),pants);
+  leg.position.set(s*.2,.35,0);group.add(leg);legs.push(leg);
+ }
+ const armMat=keeper?keeperMat:shirt;
+ for(const s of [-1,1]){
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.18,.7,.2),armMat);
+  arm.position.set(s*.48,1.4,0);group.add(arm);
+ }
+ group.position.set(x,0,z);group.userData.legs=legs;group.userData.keeper=keeper;
+ scene.add(group);
+ return group;
+}
+function makeSide(team,home){
+ const arr=[];
+ const positions=[
+  [-20,-27],[-7,-30],[7,-30],[20,-27],
+  [-18,-14],[-6,-17],[6,-17],[18,-14],
+  [-12,-4],[12,-4],[0,-8]
+ ];
+ for(let i=0;i<10;i++){
+  const p=positions[i],z=home?p[1]:-p[1];
+  arr.push({mesh:makePlayer(team.colour,p[0],z),number:i+2,stamina:100,pace:6.5+Math.random()*1.7,shoot:6+Math.random()*3,passing:6+Math.random()*3,subbed:false});
+ }
+ const keeperZ=home?-41:41;
+ const keeper={mesh:makePlayer(team.colour,0,keeperZ,true),number:1,stamina:100,keeper:true,subbed:false};
+ return {outfield:arr,keeper};
+}
+let ball;
+const ballMat=material(0xffffff);
+ball=new THREE.Mesh(new THREE.SphereGeometry(.36,16,12),ballMat);
+ball.position.set(0,.4,0);scene.add(ball);
+let allHome,allAway;
+
+/* MATCH SETUP */
+function resetStats(){
+ stats={home:{shots:0,onTarget:0,passes:0,completed:0,tackles:0,saves:0,possession:0},
+ away:{shots:0,onTarget:0,passes:0,completed:0,tackles:0,saves:0,possession:0}};
+}
+function setupMatch(){
+ if(allHome){
+  [...allHome.outfield,allHome.keeper,...allAway.outfield,allAway.keeper].forEach(p=>scene.remove(p.mesh));
+ }
+ allHome=makeSide(matchHome,true);allAway=makeSide(matchAway,false);
+ homePlayers=allHome.outfield;awayPlayers=allAway.outfield;
+ homeKeeper=allHome.keeper;awayKeeper=allAway.keeper;
+ active=homePlayers[6];owner=active;
+ ball.position.set(0,.4,0);ballVelocity.set(0,0,0);
+ resetStats();substitutions=0;tactic="balanced";
+ $("tacticLabel").textContent="BALANCED";
+ $("eventFeed").innerHTML="";
+}
+function startMatch(){
+ scoreH=0;scoreA=0;gameMinute=0;realMatchSeconds=0;
+ halfTime=false;finished=false;playing=true;paused=false;
+ setupMatch();updateScore();hidePanels();
+ $("matchEnd").style.display="none";$("halfTime").style.display="none";
+ $("controls").style.display="flex";$("help").style.display="block";$("hud").style.display="block";
+ $("clock").textContent="00:00 · FIRST HALF";
+ status("KICK OFF");event("MATCH START");
+}
+function updateScore(){
+ $("teams").textContent=matchHome.name+" · "+matchAway.name;
+ $("score").textContent=scoreH+" - "+scoreA;
+}
+function updateClock(){
+ const m=Math.min(90,Math.floor(gameMinute));
+ const display=String(m).padStart(2,"0")+":00";
+ $("clock").textContent=display+(m<45?" · FIRST HALF":m<90?" · SECOND HALF":" · FULL TIME");
+}
+function teamStats(){
+ return stats.home;
+}
+function updateHUD(){
+ if(!active)return;
+ $("playerName").textContent=matchHome.name+" · #"+active.number;
+ $("stamina").textContent=Math.round(active.stamina)+"%";
+ $("tacticLabel").textContent=tactic.toUpperCase();
+}
+
+/* MATCH ACTIONS */
+function direction(){
+ const d=new THREE.Vector3(movement.x,0,movement.y);
+ if(d.length()<.1)d.set(0,0,-1);
+ return d.normalize();
+}
+function closestPlayer(list,pos){
+ return list.filter(p=>!p.subbed&&!p.keeper).sort((a,b)=>a.mesh.position.distanceTo(pos)-b.mesh.position.distanceTo(pos))[0];
+}
+function shoot(){
+ if(!playing||paused||halfTime||finished)return;
+ if(owner!==active&&ball.position.distanceTo(active.mesh.position)>2.1){status("GET CLOSER TO THE BALL");return}
+ const d=direction();
+ const target=new THREE.Vector3(d.x*1.5,0,active.mesh.position.z<0?-44:44);
+ const toward=target.sub(active.mesh.position);toward.y=0;
+ if(toward.length()<1)toward.set(0,0,active.mesh.position.z<0?-1:1);
+ toward.normalize();
+ const power=17+active.shoot*1.5;
+ owner=null;ball.position.set(active.mesh.position.x,.6,active.mesh.position.z);
+ ballVelocity.set(toward.x*power,4,toward.z*power);
+ stats.home.shots++;stats.home.onTarget++;
+ status("SHOT!");event("SHOT · "+matchHome.name);
+ shotCooldown=1.2;
+}
+function passBall(through=false){
+ if(!playing||paused||halfTime||finished)return;
+ if(owner!==active&&ball.position.distanceTo(active.mesh.position)>2.1)return;
+ const target=homePlayers.filter(p=>p!==active&&!p.subbed).sort((a,b)=>{
+  const score=p=>p.mesh.position.z<active.mesh.position.z?-p.mesh.position.z:Math.abs(p.mesh.position.x-active.mesh.position.x);
+  return score(a)-score(b);
+ })[0];
+ if(!target)return;
+ const d=target.mesh.position.clone().sub(active.mesh.position);d.y=0;d.normalize();
+ owner=null;ball.position.copy(active.mesh.position);ball.position.y=.5;
+ ballVelocity.copy(d.multiplyScalar(through?19:14));ballVelocity.y=through?2:1.2;
+ stats.home.passes++;stats.home.completed++;
+ status(through?"THROUGH PASS":"PASS");
+}
+function tackle(){
+ if(!playing||paused)return;
+ const enemy=closestPlayer(awayPlayers,active.mesh.position);
+ if(enemy&&enemy.mesh.position.distanceTo(active.mesh.position)<2.6&&owner===enemy){
+  owner=active;stats.home.tackles++;status("TACKLE WON");event("GREAT TACKLE");
+ }else{
+  status("NO OPPONENT IN RANGE");
+ }
+}
+function switchPlayer(){
+ const p=closestPlayer(homePlayers,ball.position);
+ if(p)active=p;
+ updateHUD();
+}
+$("shoot").onclick=shoot;
+$("pass").onclick=()=>passBall(false);
+$("through").onclick=()=>passBall(true);
+$("tackle").onclick=tackle;
+$("switch").onclick=switchPlayer;
+$("sprint").onpointerdown=()=>sprint=true;
+["pointerup","pointercancel","pointerleave"].forEach(e=>$("sprint").addEventListener(e,()=>sprint=false));
+
+/* KEYBOARD */
+addEventListener("keydown",e=>{
+ keys[e.key.toLowerCase()]=true;
+ if(e.code==="Space"){e.preventDefault();shoot()}
+ if(e.key.toLowerCase()==="e")passBall(false);
+ if(e.key.toLowerCase()==="r")passBall(true);
+ if(e.key.toLowerCase()==="f")tackle();
+ if(e.key.toLowerCase()==="q")switchPlayer();
+ if(e.key.toLowerCase()==="shift")sprint=true;
+ if(e.key==="Escape"&&playing&&!halfTime){
+  paused=!paused;
+  if(paused)show("pausePanel");else hidePanels();
+ }
+});
+addEventListener("keyup",e=>{
+ keys[e.key.toLowerCase()]=false;
+ if(e.key.toLowerCase()==="shift")sprint=false;
+});
+
+/* TOUCH JOYSTICK */
+const area=$("stickArea"),stick=$("stick");
+let joy=false;
+function joyMove(e){
+ const r=area.getBoundingClientRect();
+ let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+ const max=r.width*.34,len=Math.hypot(dx,dy);
+ if(len>max){dx=dx/len*max;dy=dy/len*max}
+ movement.x=dx/max;movement.y=dy/max;
+ stick.style.left=(r.width/2-26+dx)+"px";
+ stick.style.top=(r.height/2-26+dy)+"px";
+}
+function joyReset(){
+ joy=false;movement={x:0,y:0};
+ stick.style.left=(area.clientWidth/2-26)+"px";
+ stick.style.top=(area.clientHeight/2-26)+"px";
+}
+area.addEventListener("pointerdown",e=>{joy=true;area.setPointerCapture(e.pointerId);joyMove(e)});
+area.addEventListener("pointermove",e=>{if(joy)joyMove(e)});
+area.addEventListener("pointerup",joyReset);
+area.addEventListener("pointercancel",joyReset);
+
+/* CAMERA */
+$("cameraBtn").onclick=()=>{
+ cameraMode=cameraMode==="follow"?"broadcast":cameraMode==="broadcast"?"wide":"follow";
+ status("CAMERA: "+cameraMode.toUpperCase());
+};
+
+/* GOALKEEPERS */
+function keeperUpdate(keeper,defendingHome,dt){
+ const goalZ=defendingHome?-41:41;
+ const x=THREE.MathUtils.clamp(ball.position.x,-4.5,4.5);
+ const threat=defendingHome?ball.position.z< -25:ball.position.z>25;
+ const targetZ=threat?(defendingHome?-39:39):goalZ;
+ keeper.mesh.position.x=THREE.MathUtils.damp(keeper.mesh.position.x,x,3,dt);
+ keeper.mesh.position.z=THREE.MathUtils.damp(keeper.mesh.position.z,targetZ,2,dt);
+ if(threat&&ball.position.distanceTo(keeper.mesh.position)<2.5&&ball.position.y<3){
+  owner=null;ball.position.set(keeper.mesh.position.x,1,keeper.mesh.position.z+(defendingHome?2:-2));
+  ballVelocity.set((Math.random()-.5)*9,3,defendingHome?13:-13);
+  if(defendingHome)stats.home.saves++;else stats.away.saves++;
+  status("GOALKEEPER SAVE");event("SAVE!");
+ }
+}
+
+/* AI */
+function attackDirection(home){return home?1:-1}
+function aiTeam(list,teamIsHome,dt){
+ const side=teamIsHome?stats.home:stats.away;
+ const opponents=teamIsHome?awayPlayers:homePlayers;
+ const teamOwner=owner&&list.includes(owner);
+ for(const p of list){
+  if(p.subbed)continue;
+  if(p===active)continue;
+  let target=p.mesh.position.clone();
+  if(owner===p){
+   target.z+=attackDirection(teamIsHome)*16;
+   target.x+=(Math.random()-.5)*3;
+   if(Math.abs(p.mesh.position.z)>31&&Math.random()<dt*.55){
+    const goalZ=teamIsHome?44:-44;
+    const d=new THREE.Vector3(-p.mesh.position.x*.12,0,goalZ-p.mesh.position.z).normalize();
+    ballVelocity.set(d.x*19,4,d.z*19);ball.position.copy(p.mesh.position);owner=null;
+    side.shots++;side.onTarget++;event("AI SHOT");
+   }else if(Math.random()<dt*.35){
+    const teammate=list.find(q=>q!==p&&!q.subbed&&q.mesh.position.distanceTo(p.mesh.position)>5);
+    if(teammate){
+     const d=teammate.mesh.position.clone().sub(p.mesh.position).normalize();
+     ball.position.copy(p.mesh.position);ballVelocity.set(d.x*13,1,d.z*13);
+     owner=null;side.passes++;side.completed++;
+    }
+   }
+  }else if(teamOwner){
+   target.x+=p.mesh.position.x*.1;
+   target.z+=attackDirection(teamIsHome)*4;
+  }else{
+   target.copy(ball.position);
+   target.x+=(p.mesh.position.x-ball.position.x)*.15;
+   target.z+=(p.mesh.position.z-ball.position.z)*.12;
+  }
+  target.x=THREE.MathUtils.clamp(target.x,-26,26);
+  target.z=THREE.MathUtils.clamp(target.z,-39,39);
+  const diff=target.sub(p.mesh.position);diff.y=0;
+  const dist=diff.length();
+  if(dist>.8)p.mesh.position.addScaledVector(diff.normalize(),Math.min(dist,4.8*dt));
+ }
+}
+
+/* BALL AND PLAYER MOVEMENT */
+function moveUser(dt){
+ if(!active||active.subbed)return;
+ let x=movement.x,y=movement.y;
+ if(keys.a||keys.arrowleft)x-=1;
+ if(keys.d||keys.arrowright)x+=1;
+ if(keys.w||keys.arrowup)y-=1;
+ if(keys.s||keys.arrowdown)y+=1;
+ const len=Math.hypot(x,y);
+ if(len>1){x/=len;y/=len}
+ const fast=sprint&&active.stamina>1;
+ const speed=(fast?10:6.7)*(active.pace/7);
+ if(len>.05){
+  active.mesh.position.x=THREE.MathUtils.clamp(active.mesh.position.x+x*speed*dt,-27,27);
+  active.mesh.position.z=THREE.MathUtils.clamp(active.mesh.position.z+y*speed*dt,-41,41);
+  active.mesh.rotation.y=Math.atan2(-x,-y);
+  active.stamina=Math.max(0,active.stamina-dt*(fast?6:1));
+ }else active.stamina=Math.min(100,active.stamina+dt*2.5);
+ if(owner===active){
+  const d=direction();
+  ball.position.set(active.mesh.position.x+d.x*.8,.4,active.mesh.position.z+d.z*.8);
+  ballVelocity.set(0,0,0);
+ }
+}
+function moveBall(dt){
+ if(owner)return;
+ ball.position.addScaledVector(ballVelocity,dt);
+ ballVelocity.y-=9.8*dt;
+ ballVelocity.multiplyScalar(.992);
+ if(ball.position.y<.36){ball.position.y=.36;ballVelocity.y=Math.abs(ballVelocity.y)*.42}
+ if(ball.position.x>28||ball.position.x< -28)ballVelocity.x*=-.65;
+ ball.position.x=THREE.MathUtils.clamp(ball.position.x,-29,29);
+ if(ball.position.z>44.7||ball.position.z< -44.7){
+  if(Math.abs(ball.position.x)<5.2){
+   const goal=ball.position.z>0?"home":"away";
+   if(goal==="home"){scoreH++;event("GOAL · "+matchHome.name)}
+   else{scoreA++;event("GOAL · "+matchAway.name)}
+   updateScore();status("GOAL!");
+   ball.position.set(0,.4,0);ballVelocity.set(0,0,0);
+   owner=active;return;
+  }
+  ball.position.z=THREE.MathUtils.clamp(ball.position.z,-44,44);
+  ballVelocity.z*=-.6;
+ }
+ // Loose ball pickup
+ const h=closestPlayer(homePlayers,ball.position);
+ const a=closestPlayer(awayPlayers,ball.position);
+ const dh=h?h.mesh.position.distanceTo(ball.position):999;
+ const da=a?a.mesh.position.distanceTo(ball.position):999;
+ if(Math.min(dh,da)<1.15&&ballVelocity.length()<8){
+  owner=dh<da?h:a;
+  if(owner===h){lastPossession="home";status("HOME TEAM POSSESSION")}
+  else{lastPossession="away";status("AWAY TEAM POSSESSION")}
+ }
+}
+
+/* FOULS AND EVENTS */
+function randomMatchEvent(dt){
+ foulCooldown-=dt;shotCooldown-=dt;
+ if(foulCooldown<=0&&owner===active&&Math.random()<dt*.025){
+  foulCooldown=14;event("FOUL · FREE KICK");status("FREE KICK");
+  if(Math.random()<.18){event("YELLOW CARD");status("YELLOW CARD")}
+ }
+}
+
+/* MATCH CLOCK: 90 GAME MINUTES IN 9 REAL MINUTES */
+function updateMatchClock(dt){
+ realMatchSeconds+=dt;
+ gameMinute=realMatchSeconds/6;
+ if(gameMinute>=45&&!halfTime){
+  gameMinute=45;halfTime=true;playing=false;paused=true;
+  showHalfTime();return;
+ }
+ if(gameMinute>=90){gameMinute=90;finishGame()}
+ updateClock();
+}
+function showHalfTime(){
+ $("halfScore").textContent=scoreH+" - "+scoreA;
+ $("halfTeams").textContent=matchHome.name+" vs "+matchAway.name;
+ $("halfStats").innerHTML=`<div class="statrow"><span>Shots</span><b>${stats.home.shots} - ${stats.away.shots}</b></div><div class="statrow"><span>Passes</span><b>${stats.home.passes} - ${stats.away.passes}</b></div><div class="statrow"><span>Tackles</span><b>${stats.home.tackles} - ${stats.away.tackles}</b></div>`;
+ $("halfTime").style.display="grid";event("HALF-TIME");
+}
+$("secondHalf").onclick=()=>{
+ $("halfTime").style.display="none";halfTime=false;paused=false;playing=true;
+ ball.position.set(0,.4,0);ballVelocity.set(0,0,0);owner=active;
+ status("SECOND HALF");event("SECOND HALF");
+};
+
+/* POSSESSION AND STATISTICS */
+function updatePossession(dt){
+ if(owner&&homePlayers.includes(owner))stats.home.possession+=dt;
+ else if(owner&&awayPlayers.includes(owner))stats.away.possession+=dt;
+}
+function statsHTML(){
+ const h=stats.home,a=stats.away;
+ const total=h.possession+a.possession||1;
+ const hp=Math.round(h.possession/total*100),ap=100-hp;
+ return `<div class="statrow"><span>Possession</span><b>${hp}% — ${ap}%</b></div>
+ <div class="statrow"><span>Shots</span><b>${h.shots} — ${a.shots}</b></div>
+ <div class="statrow"><span>On target</span><b>${h.onTarget} — ${a.onTarget}</b></div>
+ <div class="statrow"><span>Passes</span><b>${h.passes} — ${a.passes}</b></div>
+ <div class="statrow"><span>Completed passes</span><b>${h.completed} — ${a.completed}</b></div>
+ <div class="statrow"><span>Tackles</span><b>${h.tackles} — ${a.tackles}</b></div>
+ <div class="statrow"><span>Goalkeeper saves</span><b>${h.saves} — ${a.saves}</b></div>`;
+}
+function showStats(back){
+ $("statsContent").innerHTML=statsHTML();
+ $("statsPanel").dataset.back=back||"pausePanel";show("statsPanel");
+}
+$("matchStatsBtn").onclick=()=>showStats("pausePanel");
+$("statsBack").onclick=()=>show($("statsPanel").dataset.back||"pausePanel");
+
+/* SUBSTITUTIONS */
+function fillSubs(){
+ const activePlayers=homePlayers.filter(p=>!p.subbed);
+ $("outgoingSelect").innerHTML=activePlayers.map((p,i)=>`<option value="${i}">#${p.number} Player ${p.number} · ${Math.round(p.stamina)}% stamina</option>`).join("");
+ $("incomingSelect").innerHTML=Array.from({length:5-substitutions},(_,i)=>`<option value="${i}">Substitute ${i+1}</option>`).join("");
+ $("subInfo").textContent=`Used ${substitutions}/5 substitutions.`;
+}
+function makeSub(){
+ if(substitutions>=5){alert("You have used all five substitutions.");return}
+ const index=Number($("outgoingSelect").value);
+ const outgoing=homePlayers.filter(p=>!p.subbed)[index];
+ if(!outgoing)return;
+ const incoming={
+  mesh:makePlayer(matchHome.colour,outgoing.mesh.position.x,outgoing.mesh.position.z),
+  number:outgoing.number,stamina:100,pace:7.2,shoot:7,passing:7,subbed:false
+ };
+ scene.remove(outgoing.mesh);outgoing.subbed=true;
+ const originalIndex=homePlayers.indexOf(outgoing);
+ homePlayers[originalIndex]=incoming;
+ if(active===outgoing)active=incoming;
+ if(owner===outgoing)owner=incoming;
+ substitutions++;status("SUBSTITUTION COMPLETE");event("SUBSTITUTION");
+ save();updateHUD();show("pausePanel");
+}
+$("subBtn").onclick=()=>{fillSubs();show("subPanel")};
+$("makeSub").onclick=makeSub;
+$("subBack").onclick=()=>show("pausePanel");
+
+/* TACTICS */
+function setTactic(value){
+ tactic=value;$("tacticLabel").textContent=value.toUpperCase();
+ status("TACTIC: "+value.toUpperCase());
+ document.querySelectorAll(".tacticChoice").forEach(b=>b.style.background=b.dataset.tactic===value?"#00c878":"#263b30");
+}
+document.querySelectorAll(".tacticChoice").forEach(b=>b.onclick=()=>setTactic(b.dataset.tactic));
+$("tacticsBtn").onclick=()=>show("tacticPanel");
+$("tacticMatchBtn").onclick=()=>show("tacticPanel");
+$("tacticBack").onclick=()=>show(playing?"pausePanel":"hubPanel");
+
+/* PAUSE AND END MATCH */
+$("pause").onclick=()=>{
+ if(playing&&!halfTime){playing=false;paused=true;show("pausePanel")}
+};
+$("resume").onclick=()=>{
+ hidePanels();paused=false;playing=true;
+};
+$("endMatch").onclick=()=>finishGame();
+function finishGame(){
+ if(finished)return;
+ finished=true;playing=false;paused=true;
+ $("finalScore").textContent=scoreH+" - "+scoreA;
+ $("finalTeams").textContent=matchHome.name+" vs "+matchAway.name;
+ $("finalResult").textContent=scoreH>scoreA?matchHome.name+" WIN":scoreH<scoreA?matchAway.name+" WIN":"DRAW";
+ $("finalStats").innerHTML=statsHTML();
+ $("matchEnd").style.display="grid";
+ $("controls").style.display="none";$("help").style.display="none";
+ $("hud").style.display="none";
+}
+$("finishMatch").onclick=()=>{
+ $("matchEnd").style.display="none";
+ if(isCareerMatch&&career){
+  if(competition==="league"){
+   const f=career.fixtures[fixtureIndex];
+   if(f&&!f.played){
+    f.played=true;
+    f.hg=matchHome.id===career.clubId?scoreH:scoreA;
+    f.ag=matchHome.id===career.clubId?scoreA:scoreH;
+   }
+  }else if(competition==="cup"){
+   const winner=scoreH===scoreA?(Math.random()<.5?matchHome.id:matchAway.id):(scoreH>scoreA?matchHome.id:matchAway.id);
+   advanceCup(winner);
+  }
+  save();showHub();
+ }else show("menu");
+};
+$("tacticsBtn").onclick=()=>show("tacticPanel");
+
+/* MAIN ANIMATION */
+let last=performance.now();
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt=Math.min((now-last)/1000,.04);last=now;
+ if(playing&&!paused&&!finished&&!halfTime){
+  updateMatchClock(dt);
+  if(playing){
+   moveUser(dt);
+   aiTeam(homePlayers,true,dt);
+   aiTeam(awayPlayers,false,dt);
+   keeperUpdate(homeKeeper,true,dt);
+   keeperUpdate(awayKeeper,false,dt);
+   moveBall(dt);
+   randomMatchEvent(dt);
+   updatePossession(dt);
+   updateHUD();
+   const target,look;
+   if(cameraMode==="wide"){
+    camera.position.lerp(new THREE.Vector3(0,47,67),dt*2);
+    camera.lookAt(0,0,0);
+   }else if(cameraMode==="broadcast"){
+    camera.position.lerp(new THREE.Vector3(0,34,47),dt*2);
+    camera.lookAt(0,0,0);
+   }else{
+    const targetPos=new THREE.Vector3(active.mesh.position.x,16,active.mesh.position.z+22);
+    camera.position.lerp(targetPos,Math.min(1,dt*2));
+    camera.lookAt(active.mesh.position.x,0,active.mesh.position.z);
+   }
+  }
+ }
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+
+if(load())$("continueBtn").style.opacity="1";
+else $("continueBtn").style.opacity=".5";
+show("menu");
+</script>
+</body>
+</html>
